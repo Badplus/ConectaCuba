@@ -14,6 +14,7 @@
           {% for p in PRODUCTOS %}<option value="{{ p }}">{{ p }}</option>{% endfor %}
         </select>
       </div>
+      <div><label for="category">Categoría</label><select id="category" name="category" required><option value="" disabled selected>Selecciona una categoría</option>{% for category in MARKET_CATEGORIES %}<option value="{{ category }}">{{ category }}</option>{% endfor %}</select></div>
       <div class="full">
         <label for="custom_product">Nombre del producto (solo si seleccionaste «Otro»)</label>
         <input id="custom_product" name="custom_product" maxlength="120">
@@ -56,7 +57,7 @@
         <button type="submit" class="btn primary">Publicar producto</button>
       </div>
     </form>
-    <p class="muted">La carga de fotografías estará disponible en una etapa posterior para administradores de bodegas.</p>
+    <p class="muted">Los administradores de bodegas pueden añadir una fotografía desde el detalle de la publicación.</p>
   </div>
 </div>
 {% endblock %}

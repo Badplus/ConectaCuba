@@ -17,10 +17,13 @@ class RecoveryTests(unittest.TestCase):
   self.turnstile_patch=patch('app.routes.turnstile_valid',return_value=True)
   self.turnstile_patch.start()
   self.client=self.app.test_client()
+  self.admin_client=self.app.test_client()
   with self.app.app_context():
    u=User(full_name='Test',phone='12345678',role='comprador',municipality='Santiago de Cuba',address='test',approved=True)
    u.set_password('old-password-1234')
-   db.session.add(u);db.session.commit()
+   admin=User(full_name='Admin',phone='admin-test',role='comprador',municipality='Santiago de Cuba',address='test',approved=True,is_admin=True)
+   admin.set_password('admin-password-test')
+   db.session.add_all([u,admin]);db.session.commit()
  def tearDown(self):
   self.turnstile_patch.stop()
   with self.app.app_context():
@@ -29,6 +32,13 @@ class RecoveryTests(unittest.TestCase):
  def csrf(self):
   self.client.get('/forgot-password')
   with self.client.session_transaction() as s: return s['_csrf_token']
+ def approve(self,reset_id):
+  self.admin_client.get('/admin/login')
+  with self.admin_client.session_transaction() as s: token=s['_csrf_token']
+  self.admin_client.post('/admin/login',data={'_csrf':token,'phone':'admin-test','password':'admin-password-test'})
+  self.admin_client.get('/admin/password-resets')
+  with self.admin_client.session_transaction() as s: token=s['_csrf_token']
+  return self.admin_client.post('/admin/password-resets/'+str(reset_id)+'/approve',data={'_csrf':token})
  def test_request_and_single_use(self):
   import re
   token=self.csrf()
@@ -37,9 +47,7 @@ class RecoveryTests(unittest.TestCase):
    record=PasswordResetRequest.query.first()
    self.assertIsNotNone(record)
    reset_id=record.id
-  self.client.get('/admin/login')
-  self.client.post('/admin/login',data={'_csrf':token,'password':'recovery-admin-tests-only'})
-  response=self.client.post('/admin/password-resets/'+str(reset_id)+'/approve',data={'_csrf':token})
+  response=self.approve(reset_id)
   self.assertEqual(response.status_code,200)
   pin=re.search(r'letter-spacing:.3em">(\d{5})</p>',response.get_data(as_text=True)).group(1)
   self.assertEqual(self.client.post('/verify-recovery-pin',data={'_csrf':token,'phone':'12345678','pin':pin}).status_code,302)
@@ -55,8 +63,7 @@ class RecoveryTests(unittest.TestCase):
   token=self.csrf()
   self.client.post('/forgot-password',data={'_csrf':token,'phone':'12345678'})
   with self.app.app_context(): reset_id=PasswordResetRequest.query.first().id
-  self.client.post('/admin/login',data={'_csrf':token,'password':'recovery-admin-tests-only'})
-  response=self.client.post('/admin/password-resets/'+str(reset_id)+'/approve',data={'_csrf':token})
+  response=self.approve(reset_id)
   pin=re.search(r'letter-spacing:.3em">(\d{5})</p>',response.get_data(as_text=True)).group(1)
   wrong='00000' if pin!='00000' else '99999'
   for _ in range(5):

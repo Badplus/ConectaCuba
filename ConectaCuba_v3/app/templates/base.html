@@ -20,7 +20,7 @@
         {% if current_user.is_authenticated %}
           <a href="{{ url_for('dashboard') }}">Mi panel</a>
           <a href="{{ url_for('change_password') }}">Cambiar contraseña</a>
-          {% if current_user.is_admin %}<a href="{{ url_for('admin') }}">Administración</a><a href="{{ url_for('admin_password_resets') }}">Recuperaciones</a>{% endif %}
+          {% if current_user.is_general_admin %}<a href="{{ url_for('admin') }}">Administración</a><a href="{{ url_for('admin_password_resets') }}">Recuperaciones</a>{% endif %}
           {% if current_user.approved and current_user.role in ['vendedor', 'admin_bodega'] %}
             <a href="{{ url_for('publish') }}">Publicar</a>
           {% endif %}
@@ -29,7 +29,7 @@
           {% else %}
             <a href="{{ url_for('pending') }}">Activación pendiente</a>
           {% endif %}
-          <a href="{{ url_for('logout') }}">Salir</a>
+          <form method="post" action="{{ url_for('logout') }}" style="display:inline"><input type="hidden" name="_csrf" value="{{ csrf_token() }}"><button type="submit" class="btn secondary">Salir</button></form>
         {% else %}
           <a href="{{ url_for('login') }}">Entrar</a>
           <a class="btn primary" href="{{ url_for('register') }}">Registrarme</a>
@@ -53,7 +53,7 @@
   <div class="container" style="padding:8px 0"><button id="push-toggle" class="btn secondary" type="button">Activar avisos en este dispositivo</button></div>
   <script src="{{ url_for('static', filename='push.js') }}" defer></script>
   {% endif %}
-  {% if current_user.is_authenticated %}
+  {% if current_user.is_authenticated and current_user.approved %}
   <div id="notification-live-alert" role="status" aria-live="polite" style="display:none;position:fixed;bottom:18px;right:18px;z-index:1000;background:#163b30;color:white;padding:14px 18px;border-radius:10px;box-shadow:0 4px 18px #0003;max-width:310px">
     Tienes nuevas notificaciones. <a href="{{ url_for('notifications') }}" style="color:white;text-decoration:underline">Verlas</a>
   </div>
@@ -76,7 +76,7 @@
         previous = count;
       } catch (_) { /* Offline: retry next interval */ }
     }
-    setInterval(checkNotifications, 3000);
+    setInterval(checkNotifications, 10000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) checkNotifications(); });
   })();
   </script>

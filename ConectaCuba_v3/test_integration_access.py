@@ -33,7 +33,9 @@ class IntegrationTests(unittest.TestCase):
   self.assertEqual(response.status_code,302)
   self.assertIn('/admin',response.headers['Location'])
   self.assertEqual(self.client.get('/admin').status_code,200)
-  self.client.get('/logout')
+  self.client.get('/admin')
+  with self.client.session_transaction() as session: csrf=session['_csrf_token']
+  self.client.post('/logout',data={'_csrf':csrf})
   self.assertEqual(self.client.get('/admin').status_code,302)
  def test_turnstile_missing_token_rejected(self):
   self.client.get('/login')

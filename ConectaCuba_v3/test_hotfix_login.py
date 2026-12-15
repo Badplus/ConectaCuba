@@ -3,6 +3,7 @@ import os
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 os.environ["SECRET_KEY"] = "hotfix-test-only"
 os.environ["ADMIN_PASSWORD"] = "hotfix-test-admin"
@@ -46,9 +47,10 @@ class LoginHotfixTests(unittest.TestCase):
         self.client.get("/login")
         with self.client.session_transaction() as session:
             token = session["_csrf_token"]
-        response = self.client.post("/login", data={
-            "_csrf": token, "phone": "notregistered", "password": "bad"
-        })
+        with patch("app.routes.turnstile_valid", return_value=True):
+            response = self.client.post("/login", data={
+                "_csrf": token, "phone": "notregistered", "password": "bad"
+            })
         self.assertEqual(response.status_code, 302)
 
 

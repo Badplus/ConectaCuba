@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from flask_login import UserMixin
+from sqlalchemy import DDL, event
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from . import db
@@ -27,6 +28,10 @@ class User(UserMixin, db.Model):
 
     def check_password(self, password):
         return check_password_hash(self.password_hash, password)
+
+    @property
+    def is_general_admin(self):
+        return bool(self.is_admin and self.approved)
 
     @property
     def can_publish(self):
@@ -58,6 +63,8 @@ class Listing(db.Model):
 
     owner = db.relationship("User", backref="listings")
     items = db.relationship("ListingItem", back_populates="listing", cascade="all, delete-orphan")
+    category_record = db.relationship("ListingCategory", uselist=False, lazy="selectin", cascade="all, delete-orphan")
+    inventory_link = db.relationship("InventoryListingLink", uselist=False, lazy="selectin", cascade="all, delete-orphan")
 
     @property
     def display_product(self):
@@ -170,3 +177,23 @@ class InventoryMovement(db.Model):
     unit_cost = db.Column(db.Numeric(16, 4), nullable=False)
     unit_price = db.Column(db.Numeric(16, 2))
     created_at = db.Column(db.DateTime, nullable=False, default=datetime.utcnow)
+
+# New tables are additive: existing listings and inventory rows are not rewritten.
+class ListingCategory(db.Model):
+    __tablename__ = "listing_category"
+    __table_args__ = (db.CheckConstraint("name IN ('Alimentos','Bebidas','Higiene','Hogar')",name="valid_listing_category"),)
+    listing_id = db.Column(db.Integer, db.ForeignKey("listing.id", ondelete="CASCADE"), primary_key=True)
+    name = db.Column(db.String(20), nullable=False, index=True)
+
+
+class InventoryListingLink(db.Model):
+    __tablename__ = "inventory_listing_link"
+    listing_id = db.Column(db.Integer, db.ForeignKey("listing.id", ondelete="CASCADE"), primary_key=True)
+    product_id = db.Column(db.Integer, db.ForeignKey("inventory_product.id", ondelete="CASCADE"), nullable=False, unique=True)
+    product = db.relationship("InventoryProduct")
+
+# New PostgreSQL tables are server-only by default. Existing hosted tables are
+# protected by the recorded Supabase migration, not altered on every startup.
+for table in db.metadata.tables.values():
+    event.listen(table, "after_create",
+                 DDL("ALTER TABLE %(fullname)s ENABLE ROW LEVEL SECURITY").execute_if(dialect="postgresql"))

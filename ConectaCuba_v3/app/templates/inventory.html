@@ -1,18 +1,5 @@
 {% extends 'base.html' %}
-{% block title %}Inventario — Mercado BETO Plus<script>
-function filterInventoryProducts(value) {
-  const term = value.trim().toLocaleLowerCase();
-  let matches = 0;
-  document.querySelectorAll('.inventory-product-item').forEach(function (item) {
-    const visible = item.dataset.productName.includes(term);
-    item.hidden = !visible;
-    if (visible) matches++;
-    else item.querySelector('details').open = false;
-  });
-  const empty = document.getElementById('inventory-search-empty');
-  if (empty) empty.hidden = matches > 0 || !term;
-}
-</script>
+{% block title %}Inventario — Mercado BETO Plus
 {% endblock %}
 {% block content %}
 <div class="container">
@@ -30,8 +17,8 @@ function filterInventoryProducts(value) {
 {% endif %}
 <div class="card">
 <p><b>Valor de existencias:</b> {{ '%.2f'|format(summary.stock_value) }} CUP</p>
-<p><b>Ingresos por ventas:</b> {{ '%.2f'|format(summary.revenue) }} CUP</p>
 <p><b>Costo de mercancía vendida:</b> {{ '%.2f'|format(summary.cost_sold) }} CUP</p>
+<p><b>Ingresos por ventas:</b> {{ '%.2f'|format(summary.revenue) }} CUP</p>
 <p><b>Ganancia bruta acumulada:</b> {{ '%.2f'|format(summary.gross_profit) }} CUP</p>
 <p class="muted">La ganancia bruta no incluye transporte, impuestos ni otros gastos.</p>
 </div>
@@ -55,9 +42,24 @@ function filterInventoryProducts(value) {
 {% for p in products %}
 <div class="card inventory-product-item" data-product-name="{{ p.name|lower|e }}">
 <details name="inventory-product">
-<summary style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><strong>{{ p.name }}</strong><span>{{ p.quantity }} {{ p.unit }} · Venta: {{ p.sale_price }} CUP</span></summary>
+<summary style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap"><strong>{{ p.name }}</strong><span>{{ p.quantity }} {{ p.unit }} · Costo: {{ p.average_cost }} CUP · Venta: {{ p.sale_price }} CUP</span></summary>
 <div style="padding-top:14px">
 <p>Existencias: <b>{{ p.quantity }} {{ p.unit }}</b> · Costo promedio: {{ p.average_cost }} CUP · Precio de venta: {{ p.sale_price }} CUP · Ganancia unitaria estimada: {{ "%.2f"|format(p.sale_price - p.average_cost) }} CUP</p>
+<div class="card">
+<h4>Vincular al mercado</h4>
+<p class="muted">Vincula una publicación existente de esta bodega con el mismo nombre y unidad. Las entradas y ventas actualizarán su cantidad; el precio y la retirada manual se conservan.</p>
+{% if listing_options[p.id] or links.get(p.id) %}
+<form method="post" action="{{ url_for('inventory_link_listing',product_id=p.id) }}">
+<input type="hidden" name="_csrf" value="{{ csrf_token() }}">
+<label for="listing-{{ p.id }}">Publicación</label>
+<select id="listing-{{ p.id }}" name="listing_id">
+<option value="">Sin vínculo</option>
+{% for listing in listing_options[p.id] %}<option value="{{ listing.id }}" {% if links.get(p.id)==listing.id %}selected{% endif %}>{{ listing.display_product }} · {{ listing.unit }} · #{{ listing.id }} · {{ 'Activa' if listing.active else 'Retirada' }}</option>{% endfor %}
+</select>
+<button class="btn secondary" type="submit">Guardar vínculo</button>
+</form>
+{% else %}<p class="muted">No hay una publicación compatible. Crea una publicación con el mismo nombre y unidad y vuelve aquí.</p>{% endif %}
+</div>
 <div style="display:flex;gap:20px;flex-wrap:wrap">
 <form method="post" action="{{ url_for('inventory_record_movement',product_id=p.id) }}">
 <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
@@ -97,4 +99,18 @@ function filterInventoryProducts(value) {
 </table>
 </div>
 </div>
+<script>
+function filterInventoryProducts(value) {
+  const term = value.trim().toLocaleLowerCase();
+  let matches = 0;
+  document.querySelectorAll('.inventory-product-item').forEach(function (item) {
+    const visible = item.dataset.productName.includes(term);
+    item.hidden = !visible;
+    if (visible) matches++;
+    else item.querySelector('details').open = false;
+  });
+  const empty = document.getElementById('inventory-search-empty');
+  if (empty) empty.hidden = matches > 0 || !term;
+}
+</script>
 {% endblock %}

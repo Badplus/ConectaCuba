@@ -21,5 +21,12 @@
     </a>
   {% else %}<div class="card">No hay productos disponibles con estos filtros.</div>{% endfor %}
   </div>
+  {% if page.pages > 1 %}
+  <nav aria-label="Páginas del mercado" style="display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;margin:20px 0">
+    {% if page.has_prev %}<a class="btn secondary" href="{{ url_for('index',category=category,q=q,municipality=muni,page=page.prev_num) }}">Anterior</a>{% endif %}
+    <span>Página {{ page.page }} de {{ page.pages }}</span>
+    {% if page.has_next %}<a class="btn secondary" href="{{ url_for('index',category=category,q=q,municipality=muni,page=page.next_num) }}">Siguiente</a>{% endif %}
+  </nav>
+  {% endif %}
 </div>
 {% endblock %}

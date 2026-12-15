@@ -5,10 +5,8 @@
 <h2>Administración de Mercado BETO Plus</h2>
 <p><a class="btn primary" href="{{ url_for('inventory') }}">Supervisar inventarios y ganancias</a></p>
 <p><a href="{{ url_for('admin_products_photos') }}">Gestionar todas las publicaciones (editar, retirar o eliminar)</a></p>
-{% if current_user.is_authenticated and current_user.is_admin %}
+{% if current_user.is_authenticated and current_user.is_general_admin %}
 <p><span class="pill">ADMINISTRADOR</span> Sesión iniciada como <b>{{current_user.full_name}}</b>.</p>
-{% else %}
-<p class="muted">Acceso de emergencia mediante contraseña administrativa.</p>
 {% endif %}
 
 <form method="post" action="{{url_for('admin_commission')}}">
@@ -47,7 +45,7 @@
 <td><span class="user-name">{{ u.full_name }}</span><span class="user-location">{{ u.municipality }}, {{ u.province }}</span></td>
 <td class="user-phone">{{ u.phone }}</td>
 <td>
-{% if not u.is_admin and current_user.is_authenticated and current_user.is_admin %}
+{% if not u.is_admin and current_user.is_authenticated and current_user.is_general_admin %}
 <form method="post" action="{{ url_for('admin_change_user_role',user_id=u.id) }}">
 <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 <select class="role-select" name="role" aria-label="Rol de {{ u.full_name }}" onchange="if(confirm('¿Cambiar el rol de este usuario?')) this.form.requestSubmit(); else this.value=this.dataset.previous;" onfocus="this.dataset.previous=this.value">
@@ -70,7 +68,7 @@
 </td>
 <td>
 {% if u.role=='admin_bodega' and not u.is_admin %}
-{% if current_user.is_authenticated and current_user.is_admin %}
+{% if current_user.is_authenticated and current_user.is_general_admin %}
 <form method="post" action="{{ url_for('admin_inventory_access_toggle',user_id=u.id) }}">
 <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 <button class="btn secondary" type="submit" {% if not u.approved and u.id not in inventory_access_ids %}disabled{% endif %}>{{ 'Retirar permiso' if u.id in inventory_access_ids else 'Autorizar' }}</button>
@@ -79,7 +77,7 @@
 {% else %}—{% endif %}
 </td>
 <td>
-{% if not u.is_admin and current_user.is_authenticated and current_user.is_admin %}
+{% if not u.is_admin and current_user.is_authenticated and current_user.is_general_admin %}
 <form method="post" action="{{ url_for('admin_delete_user',user_id=u.id) }}" onsubmit="return confirm('¿Eliminar definitivamente esta cuenta? Se borrarán sus publicaciones y conversaciones. Esta operación no se puede deshacer.')">
 <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 <button class="btn danger" type="submit">Eliminar</button>

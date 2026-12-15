@@ -4,8 +4,9 @@
 <form method="post">
 <input type="hidden" name="_csrf" value="{{ csrf_token() }}">
 <label>Producto</label><select name="product">{% for p in PRODUCTOS %}<option value="{{ p }}" {% if p==listing.product %}selected{% endif %}>{{ p }}</option>{% endfor %}</select>
+<label>Categoría</label><select name="category" required>{% for category in MARKET_CATEGORIES %}<option value="{{ category }}" {% if category==market_category(listing) %}selected{% endif %}>{{ category }}</option>{% endfor %}</select>
 <label>Nombre personalizado</label><input name="custom_product" maxlength="120" value="{{ listing.custom_product or '' }}">
-<label>Cantidad</label><input name="quantity" type="number" min="0.001" step="0.001" value="{{ listing.quantity }}" required>
+<label>Cantidad</label><input name="quantity" type="number" min="{{ 0 if listing.inventory_link else 0.001 }}" step="0.001" value="{{ listing.quantity }}" {% if listing.inventory_link %}readonly{% endif %} required>{% if listing.inventory_link %}<p class="muted">Vinculado al inventario. La cantidad se actualiza al registrar entradas o ventas.</p>{% endif %}
 <label>Unidad</label><select name="unit">{% for u in ['lb','kg','unidad','saco','caja','L'] %}<option value="{{ u }}" {% if u==listing.unit %}selected{% endif %}>{{ u }}</option>{% endfor %}</select>
 <label>Precio CUP</label><input name="price" type="number" min="0" step="0.01" value="{{ listing.price }}" required>
 <label>Municipio</label><select name="municipality">{% for m in MUNICIPIOS %}<option value="{{ m }}" {% if m==listing.municipality %}selected{% endif %}>{{ m }}</option>{% endfor %}</select>

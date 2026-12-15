@@ -1,5 +1,5 @@
 {% extends 'base.html' %}{% block content %}
-<div class="container"><div class="form"><h2>Entrar</h2>
+<div class="container"><div class="form"><h2>{{ "Administración general" if admin_login else "Entrar" }}</h2>
 <form method="post">
 <input type="hidden" name="_csrf" value="{{csrf_token()}}">
 
